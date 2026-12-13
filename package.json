@@ -8,6 +8,7 @@
   "scripts": {
     "start": "bun run src/index.ts",
     "setup": "bun run src/setup.ts",
-    "build": "bun build --compile --minify --outfile ge-bridge.exe src/index.ts"
+    "build": "bun build --compile --minify --outfile ge-bridge.exe src/index.ts",
+    "build:setup": "bun build --compile --minify --outfile ge-bridge-setup.exe src/setup.ts"
   }
 }

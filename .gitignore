@@ -12,3 +12,5 @@ cdp-*.mjs
 *.bun-build
 
 ge-bridge-extension.zip
+ge-bridge-windows.zip
+opencode-config-snippet.jsonc

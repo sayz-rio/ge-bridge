@@ -21,7 +21,15 @@ extension is only required when the stub itself changes.
 - Chrome or Brave with a signed-in Gemini Enterprise session
 - [OpenCode](https://opencode.ai)
 
-## Setup (one time)
+## One-click setup (Windows, recommended)
+
+1. Download `ge-bridge-windows.zip` from the [latest release](https://github.com/sayz-rio/ge-bridge/releases/latest) and unzip it anywhere.
+2. Double-click **`ge-bridge-setup.exe`** and answer the prompts (defaults are all Yes): it generates your local keys, writes the extension configs, installs the OpenCode plugin copy, writes a ready-to-merge OpenCode config snippet (with your key filled in), optionally creates an autostart launcher, starts the server, and opens your browser extensions page with the extension folder path copied to your clipboard.
+3. In the browser: enable Developer mode → **Load unpacked** → select the `extension` folder (paste the copied path into the folder picker).
+4. Open your signed-in Gemini Enterprise tab (reload it once) and keep it open. Restart OpenCode once if setup installed the plugin copy.
+5. Pick a `ge/...` model in OpenCode. Done.
+
+## Setup (one time, manual/source)
 
 1. Clone/download this repo, then generate keys:
 
