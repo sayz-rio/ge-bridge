@@ -271,6 +271,32 @@ function findActionParams(node: unknown, depth = 0): PendingAction | null {
   return null;
 }
 
+const THOUGHT_NARRATION =
+  /^(I'm|I am|I'll|I will|ฉันกำลัง|กำลัง)\s*(currently|now|going to|thinking|analyzing|analysing|processing|working|focusing|ensuring|consolidating|refining|reviewing|formulating|prioritizing|prioritising|evaluating|considering|structuring|planning|determining|interpreting|checking|starting|beginning|preparing|กำลัง)\b/i;
+
+function isThoughtStart(text: string): boolean {
+  const t = text.trimStart();
+  const boldHead = t.match(/^\*\*[^*\n]{1,90}\*\*/);
+  if (boldHead) return THOUGHT_NARRATION.test(t.slice(boldHead[0].length).trimStart());
+  const plainHead = t.match(/^[^*\n.!?:;]{3,60}\n\s*\n/);
+  if (plainHead) return THOUGHT_NARRATION.test(t.slice(plainHead[0].length).trimStart());
+  return /^I'm\s+(currently\s+)?(processing|analyzing|analysing|interpreting|thinking about|working through)\s+(the|your)\b/i.test(t);
+}
+
+function stripThoughtLead(text: string): string {
+  let out = text;
+  for (let i = 0; i < 6; i++) {
+    const t = out.trimStart();
+    if (!isThoughtStart(t)) break;
+    const headEnd = t.indexOf("\n\n");
+    if (headEnd === -1) break;
+    const paraEnd = t.indexOf("\n\n", headEnd + 2);
+    if (paraEnd === -1) break;
+    out = t.slice(paraEnd + 2);
+  }
+  return out.trim() ? out : text;
+}
+
 class FrameParser {
   private buf = "";
   private sentKeys = new Set<string>();
@@ -281,6 +307,7 @@ class FrameParser {
   keyPaths = new Set<string>();
   calls = new Map<string, { functionName: string; functionId: string; args: Record<string, unknown> }>();
   responded = new Set<string>();
+  replyGroups = new Map<string, { prev: string; acc: string; decided: boolean; dropped: boolean; emitted: number }>();
   tailDebug: string[] = [];
   lastAnswerName = "";
   lastAdkAuthor = "";
@@ -380,13 +407,48 @@ class FrameParser {
         }
         const t = r.groundedContent?.content?.text;
         if (!t) continue;
-        const key = `${r.replyId || ""}|${r.createTime || ""}|${t}`;
-        if (this.sentKeys.has(key)) continue;
-        this.sentKeys.add(key);
-        deltas.push(t);
+        const gk = r.replyId ? `id:${r.replyId}` : `t:${r.createTime || ""}`;
+        let g = this.replyGroups.get(gk);
+        if (!g) {
+          g = { prev: "", acc: "", decided: false, dropped: false, emitted: 0 };
+          this.replyGroups.set(gk, g);
+        }
+        if (t === g.prev) continue;
+        const deltaText = t.startsWith(g.prev) ? t.slice(g.prev.length) : t;
+        g.prev = t;
+        g.acc += deltaText;
+        if (g.dropped) continue;
+        if (!g.decided) {
+          if (isThoughtStart(g.acc)) {
+            g.dropped = true;
+            g.decided = true;
+            continue;
+          }
+          if (g.acc.length < 80) continue;
+          g.decided = true;
+        }
+        if (g.emitted < g.acc.length) {
+          deltas.push(g.acc.slice(g.emitted));
+          g.emitted = g.acc.length;
+        }
       }
     }
     return deltas;
+  }
+
+  flush(): string[] {
+    const out: string[] = [];
+    for (const g of this.replyGroups.values()) {
+      if (g.dropped || g.emitted >= g.acc.length) continue;
+      if (!g.decided && isThoughtStart(g.acc)) {
+        g.dropped = true;
+        continue;
+      }
+      out.push(g.acc.slice(g.emitted));
+      g.emitted = g.acc.length;
+      g.decided = true;
+    }
+    return out;
   }
 
   derivePending(): PendingAction | null {
@@ -456,9 +518,13 @@ async function streamAssist(args: {
       args.onDelta?.(d);
     }
   });
+  for (const d of parser.flush()) {
+    answer += d;
+    args.onDelta?.(d);
+  }
   if (!parser.pendingAction && /Please confirm|human confirmation/i.test(answer)) parser.pendingAction = parser.derivePending();
   logFrameKeysIfTail(answer, parser, "streamAssist");
-  return { answerText: answer, sessionName: parser.lastSession || args.sessionName, pendingAction: parser.pendingAction, frameKeys: [...parser.saKeys] };
+  return { answerText: stripThoughtLead(answer), sessionName: parser.lastSession || args.sessionName, pendingAction: parser.pendingAction, frameKeys: [...parser.saKeys] };
 }
 
 async function streamAssistConfirm(
@@ -493,9 +559,13 @@ async function streamAssistConfirm(
       onDelta?.(d);
     }
   });
+  for (const d of parser.flush()) {
+    answer += d;
+    onDelta?.(d);
+  }
   if (!parser.pendingAction && /Please confirm|human confirmation/i.test(answer)) parser.pendingAction = parser.derivePending();
   logFrameKeysIfTail(answer, parser, "streamAssistConfirm");
-  return { answerText: answer, sessionName: parser.lastSession || pending.sessionName, pendingAction: parser.pendingAction, frameKeys: [...parser.saKeys] };
+  return { answerText: stripThoughtLead(answer), sessionName: parser.lastSession || pending.sessionName, pendingAction: parser.pendingAction, frameKeys: [...parser.saKeys] };
 }
 
 // ---------- OpenAI message handling ----------
