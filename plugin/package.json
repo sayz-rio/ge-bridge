@@ -1,0 +1,26 @@
+{
+  "name": "opencode-ge-bridge",
+  "version": "0.1.0",
+  "description": "OpenCode plugin: use your signed-in Gemini Enterprise tab as the `ge` provider (via a local ge-bridge server).",
+  "license": "MIT",
+  "type": "module",
+  "main": "index.ts",
+  "files": [
+    "index.ts",
+    "cdp.ts",
+    "README.md"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "gemini-enterprise"
+  ],
+  "peerDependencies": {
+    "@opencode/plugin": ">=1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@opencode/plugin": {
+      "optional": true
+    }
+  }
+}
