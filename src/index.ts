@@ -66,8 +66,6 @@ class GeHttpError extends Error {
   }
 }
 
-// ---------- extension job queue ----------
-
 type Job = {
   id: string;
   payload: Record<string, unknown>;
@@ -164,8 +162,6 @@ async function runFetchJob(
   }
 }
 
-// ---------- Gemini Enterprise widget client (server-side) ----------
-
 function envelope(extra: Record<string, unknown>): Record<string, unknown> {
   return {
     configId: material?.configId || "",
@@ -197,9 +193,11 @@ async function geFetch(
     );
     return { text: r.text };
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    const m = msg.match(/HTTP (\d{3})/);
-    if (m) throw new GeHttpError(Number(m[1]), `Gemini Enterprise ${pathname} failed: ${msg.slice(0, 400)}`);
+    const status = (e as { status?: unknown })?.status;
+    if (typeof status === "number") {
+      const msg = e instanceof Error ? e.message : String(e);
+      throw new GeHttpError(status, `Gemini Enterprise ${pathname} failed: ${msg.slice(0, 400)}`);
+    }
     throw e;
   }
 }
@@ -568,8 +566,6 @@ async function streamAssistConfirm(
   return { answerText: stripThoughtLead(answer), sessionName: parser.lastSession || pending.sessionName, pendingAction: parser.pendingAction, frameKeys: [...parser.saKeys] };
 }
 
-// ---------- OpenAI message handling ----------
-
 function sha(s: string): string {
   return createHash("sha256").update(s).digest("hex").slice(0, 32);
 }
@@ -606,13 +602,7 @@ function flattenMessages(messages: ChatMessage[]): string[] {
     const role = m.role || "user";
     const text = contentText(m.content);
     const callsXml = (m.tool_calls || [])
-      .map((c) => {
-        if (c.function?.name && m.tool_calls) {
-          const idx = m.tool_calls.indexOf(c);
-          void idx;
-        }
-        return `<tool_call>${JSON.stringify({ name: c.function?.name ?? "", arguments: safeParse(c.function?.arguments ?? "{}") })}</tool_call>`;
-      })
+      .map((c) => `<tool_call>${JSON.stringify({ name: c.function?.name ?? "", arguments: safeParse(c.function?.arguments ?? "{}") })}</tool_call>`)
       .join("");
     if (m.tool_calls) {
       for (const c of m.tool_calls) {
@@ -923,7 +913,6 @@ async function handleChat(req: Request): Promise<Response> {
     }
   }
 
-  // streaming
   const encoder = new TextEncoder();
   let controller: ReadableStreamDefaultController<Uint8Array> | null = null;
   const streamBody = new ReadableStream<Uint8Array>({
@@ -1038,8 +1027,6 @@ async function handleChat(req: Request): Promise<Response> {
   });
 }
 
-// ---------- extension endpoints ----------
-
 function checkBridgeSecret(req: Request): boolean {
   return req.headers.get("x-bridge-secret") === BRIDGE_SECRET;
 }
@@ -1082,7 +1069,9 @@ async function handleJobUpdate(req: Request, id: string, kind: "chunk" | "done" 
   } else if (kind === "done") {
     job.resolve({ status: typeof body.status === "number" ? body.status : undefined });
   } else {
-    job.reject(new Error(`extension fetch failed: ${String(body.message || "unknown")}`));
+    const err = new Error(`extension fetch failed: ${String(body.message || "unknown")}`) as Error & { status?: number };
+    if (typeof body.status === "number") err.status = body.status;
+    job.reject(err);
   }
   return jsonResponse({ ok: true });
 }

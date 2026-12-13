@@ -134,7 +134,7 @@
       });
       if (!res.ok) {
         const t = await res.text().catch(() => "");
-        post({ type: "error", id: fetchId, nonce, message: "HTTP " + res.status + " " + t.slice(0, 600) });
+        post({ type: "error", id: fetchId, nonce, status: res.status, message: "HTTP " + res.status + " " + t.slice(0, 600) });
         return;
       }
       if (!res.body) {

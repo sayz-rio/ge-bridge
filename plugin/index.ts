@@ -184,7 +184,7 @@ export default Plugin.define({
           result = await executeFetch(freshTabs[0], jobFields, 240000);
         }
         if (result.status >= 400) {
-          await postJob(id, "error", { nonce, message: `HTTP ${result.status} ${result.text.slice(0, 600)}` });
+          await postJob(id, "error", { nonce, status: result.status, message: `HTTP ${result.status} ${result.text.slice(0, 600)}` });
           return;
         }
         if (result.text) await postJob(id, "chunk", { nonce, text: result.text });
