@@ -1,0 +1,27 @@
+{
+  "name": "GE Bridge (local)",
+  "version": "0.1.0",
+  "manifest_version": 3,
+  "description": "Bridges your signed-in Gemini Enterprise tab to a local OpenAI-compatible server for OpenCode. Runs Gemini Enterprise calls in the page context using the page's own session.",
+  "permissions": ["tabs", "alarms"],
+  "background": { "service_worker": "background.js" },
+  "host_permissions": [
+    "https://vertexaisearch.cloud.google/*",
+    "https://content-us-discoveryengine.googleapis.com/*",
+    "http://127.0.0.1:47873/*",
+    "http://localhost:47873/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://vertexaisearch.cloud.google/*"],
+      "js": ["main-world.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://vertexaisearch.cloud.google/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

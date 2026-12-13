@@ -1,0 +1,13 @@
+{
+  "name": "ge-bridge",
+  "version": "0.1.0",
+  "description": "Local bridge from your signed-in Gemini Enterprise tab to OpenCode, as an OpenAI-compatible provider.",
+  "private": false,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "setup": "bun run src/setup.ts",
+    "build": "bun build --compile --minify --outfile ge-bridge.exe src/index.ts"
+  }
+}

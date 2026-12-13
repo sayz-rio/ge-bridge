@@ -1,0 +1,14 @@
+# Generated secrets (written by `bun run setup`) — never commit these.
+.env
+extension/config.js
+extension/sw-config.js
+
+# Build output (published as a GitHub Release asset instead)
+*.exe
+
+# Local dev scratch / logs
+logs/
+cdp-*.mjs
+*.bun-build
+
+ge-bridge-extension.zip
