@@ -123,6 +123,19 @@ bun run build   # writes ge-bridge.exe
 - Uninstall: delete the Startup launcher (if any), remove the extension, stop the server,
   delete this folder and `~/.config/ge-bridge`.
 
+## Troubleshooting
+
+### Windows SmartScreen / Defender warning
+
+The exes are unsigned (open-source release, no code-signing certificate), so SmartScreen may show "Windows protected your PC" on first run, and some antivirus heuristics may flag a newly compiled binary. That warning is about reputation (no signature history), not a malware detection — the binaries are built from the public source in this repo, which you can inspect or rebuild yourself (`bun run build` / `bun run build:setup`). The v0.1.3 binaries were scanned clean by Microsoft Defender at release time.
+
+To run anyway:
+
+1. (Optional) Verify the download: compare `(Get-FileHash .\ge-bridge-setup.exe -Algorithm SHA256).Hash` in PowerShell against the SHA256 hashes in the [release notes](https://github.com/sayz-rio/ge-bridge/releases). Or right-click the downloaded zip → Properties → check **Unblock** before extracting (also: `Unblock-File .\ge-bridge-windows.zip`).
+2. Double-click the exe; if SmartScreen appears, click **More info → Run anyway**.
+
+If your antivirus quarantines the file, restore it from quarantine only if you trust the source — or build from source instead, which avoids the download-reputation issue entirely.
+
 ## License
 
 [MIT](LICENSE)
